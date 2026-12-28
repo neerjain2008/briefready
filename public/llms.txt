@@ -1,0 +1,26 @@
+# BriefReady
+
+> Clarity before code. BriefReady turns vague client messages into evidence-backed, editable project briefs, deliverables checklists, and clarification questions without inventing missing details.
+
+## Overview
+- Live app: https://briefready-neer7.vercel.app
+- Source code: https://github.com/neerjain2008/briefready
+- Testing logs: https://github.com/neerjain2008/briefready/blob/main/docs/TESTING.md
+- Built by: Team ByteSizedBrain (Neer, Janhavi) for Hack the Future 2027 (Round 2: The Build)
+
+## Workflow
+1. Paste a client project request (or try one of three live samples).
+2. BriefReady extracts requirements, ambiguous wording, missing decisions, a draft brief, deliverables checklist, and client questions via `/api/analyze`.
+3. Gate A verifies that every cited phrase appears verbatim in the original text (normalising quotes, whitespace, dashes, line breaks, and case). Unsupported claims are flagged and excluded from confirmed requirements.
+4. Gate B enforces project-type-aware missing-decision checks and marks unresolved fields as `To be confirmed`.
+5. Edit any output and copy the brief, checklist, questions, or everything at once.
+
+## Evidence Status Labels
+- Source Verified: quoted phrase exists verbatim in the original message.
+- Interpretation Needs Review: quote exists, wording is vague or ambiguous.
+- Unsupported: quote could not be verified verbatim; excluded from the confirmed brief.
+
+## Limitations & Privacy
+- Quote presence proves text exists verbatim, not that the AI interpreted it correctly; human review remains essential.
+- Requests are sent to an external AI provider (Google Gemini, with optional Groq backup). Do not paste confidential, personal, or NDA-protected content.
+- No login or database; session data clears on refresh.
