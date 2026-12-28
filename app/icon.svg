@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="10" fill="#111110" />
+  <rect x="1.5" y="1.5" width="61" height="61" rx="8.5" fill="none" stroke="#2d2d2a" stroke-width="1.5" />
+  <text
+    x="14"
+    y="47"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-weight="700"
+    font-size="44"
+    fill="#F4F1EA"
+  >B</text>
+  <rect x="44" y="38" width="9" height="9" fill="#E03E1A" />
+</svg>
