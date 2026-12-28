@@ -62,7 +62,7 @@ The 10 prompts cover vague requests, explicit specs, detailed requirements, cont
 
 ### 1. Deployed Vercel Production Eval (`28 Dec 2026`, unedited)
 
-Target: `https://briefready-neer7.vercel.app/api/analyze` (~41s total, 10/10 behaved as expected)
+Target: `https://briefready-neer7.vercel.app/api/analyze` (~41s total; all 10 cases completed with their expected HTTP outcomes — extraction nuances noted below)
 
 | Case | HTTP | Latency | Type | Provider | Verified | Unclear | Excluded | Missing | Deadline |
 | --- | :---: | :---: | --- | :---: | :---: | :---: | :---: | :---: | --- |

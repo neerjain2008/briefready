@@ -4,7 +4,7 @@
 
 BriefReady turns vague client messages into evidence-backed, editable project briefs, deliverables checklists, and clarification questions — without silently inventing missing details.
 
-**[Live Demo](https://briefready-neer7.vercel.app)** · **[Testing Logs](docs/TESTING.md)** · **[Source Code](https://github.com/neerjain2008/briefready)**
+[Live Demo](https://briefready-neer7.vercel.app) · [Testing Logs](https://github.com/neerjain2008/briefready/blob/main/docs/TESTING.md) · [Source Code](https://github.com/neerjain2008/briefready)
 
 Built by **Team ByteSizedBrain** for **Hack the Future 2027** (Round 2: The Build).
 
@@ -132,7 +132,7 @@ npm run build
 ```
 
 - **Automated tests:** `19/19` passing (`8` verifier/Gate A/B tests + `11` mocked provider retry, timeout-abort, fallback, and error-mapping tests).
-- **Live production evaluation:** `10/10` edge-case prompts behaved as expected against `https://briefready-neer7.vercel.app/api/analyze` (~41s total, including Hinglish, non-website logo design, prompt injection, and invalid input rejection).
+- **Live production evaluation:** All 10 evaluation cases completed with their expected HTTP outcomes against `https://briefready-neer7.vercel.app/api/analyze` (~41s total, including Hinglish, non-website logo design, prompt injection, and invalid input rejection). Detailed extraction accuracy and limitations are documented separately in [docs/TESTING.md](docs/TESTING.md).
 - **Automatic failover check:** Verified locally with a transient Gemini failure automatically falling back to Groq (`openai/gpt-oss-120b`).
 
 Full unedited test matrices, latency logs, model availability notes, and reproduction commands live in **[docs/TESTING.md](docs/TESTING.md)**.
@@ -152,8 +152,11 @@ Full unedited test matrices, latency logs, model availability notes, and reprodu
 ## Team & Credits
 
 **Team ByteSizedBrain**
-- **Neer** — Tech & Reliability Lead (architecture, frontend, backend, AI integration, verification gates, testing, deployment, technical docs)
-- **Janhavi** — Research & Communication Lead (user research, usability testing, feedback collection, UX writing, presentation, updated project PDF)
+
+| Member | Assigned Role & Responsibilities | Round 2 Status |
+| --- | --- | --- |
+| **Neer** | Tech & Reliability Lead — architecture, frontend, backend, AI integration, verification gates, testing, deployment, technical docs | Built, verified (`19/19` unit tests, 10-case live eval), and deployed the Round 2 MVP to Vercel |
+| **Janhavi** | Research & Communication Lead — user research, usability testing, feedback collection, UX writing, presentation, updated project PDF | Round 1 pitch/presentation completed; live Round 2 usability testing and updated project PDF are **in progress** |
 
 **Changes since Round 1:** Consolidated the backend into Next.js App Router API routes (single repository, no CORS setup) instead of a separate FastAPI service, updated the team roster to two members, and added per-item Evidence Status indicators.
 
