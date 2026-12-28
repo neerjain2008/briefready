@@ -161,7 +161,7 @@ Full unedited test matrices, latency logs, model availability notes, and reprodu
 
 **Changes since Round 1:** Consolidated the backend into Next.js App Router API routes (single repository, no CORS setup) instead of a separate FastAPI service, updated the team roster to two members, and added per-item Evidence Status indicators.
 
-**AI Assistance & Third-Party Disclosure:** Significant portions of the Round 2 application code, tests, styling, and documentation were scaffolded and drafted with **Antigravity** (AI coding assistant) during the official build window (`28 Dec 2026, 10:00 AM IST` onward). Team ByteSizedBrain reviews, configures, tests, deploys, and owns all final product and submission decisions. Built with open-source packages (`next`, `react`, `zod`, `@google/genai`, `tailwindcss`, `typescript`) and the Google Gemini / Groq APIs.
+**AI Assistance & Third-Party Disclosure:** Significant portions of the Round 2 application code, Gate A/B verifier, tests, UI styling, and documentation were drafted and built with **Antigravity** (AI coding assistant) during the official build window (`28 Dec 2026, 10:00 AM IST` onward). Team ByteSizedBrain set product direction and requirements, configured live Gemini/Groq credentials and Vercel deployment, ran real Google Form user testing and Android Chrome verification, reviewed all changes, and owns all final submission decisions. Built with open-source packages (`next`, `react`, `zod`, `@google/genai`, `tailwindcss`, `typescript`) and the Google Gemini / Groq APIs.
 
 ---
 
