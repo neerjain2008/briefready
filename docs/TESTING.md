@@ -135,7 +135,11 @@ Five real responses were collected by Janhavi via Google Forms against the live 
 3. **Improved mobile editing UX** (`T2`, `T4` — phone *"Mostly — minor issue"*): changed single-line checklist and question editors to multi-line `<textarea>` fields, bumped mobile input text to `16px` (`sm:text-[14px]`) to prevent iOS Safari zoom-on-focus, and slightly enlarged mobile tap targets on `TBC` / `✕` buttons.
 4. **Brief customisation filter** (`T4`): added an `All (9)` / `Unconfirmed Only` toggle on the Editable Project Brief so users can focus straight on unresolved fields.
 
+### Post-Fix Mobile Verification (`28 Dec 2026, 20:52 IST`)
+- **Device / Browser:** Android Chrome (live URL `https://briefready-neer7.vercel.app`)
+- **Request tested:** Sample 3 — Mixed Language (Hinglish): `"Ek mast landing page chahiye next week tak, contact button daal dena."`
+- **Observed result:** Clean header, 3-step guide, `2` Verified (`"landing page"`, `"contact button daal dena"`), `2` Needs Review, `0` Excluded, `6` Missing, copy bar, and `Jump:` links — no horizontal overflow or layout glitches reported (`"everything is fine now"`).
+
 ### Known Sample Limitations
-- `4/5` respondents were student builders and `1/5` selected *Other* — no full-time freelance designers or agencies have submitted via the form yet.
-- `3/5` tested Sample 1 and `2/5` tested their own requests — Sample 3 (Hinglish) and non-website briefs were covered in automated eval cases rather than this form sample.
-- Follow-up round with a freelancer and a Hinglish/mobile test after these UI fixes would strengthen Round 3 evidence.
+- `4/5` Google Form respondents were student builders and `1/5` selected *Other* — no full-time freelance designers or agencies have submitted via the form yet.
+- `3/5` tested Sample 1 and `2/5` tested their own requests via the form; Sample 3 (Hinglish) was verified separately in automated evals and the post-fix Android Chrome check above.
