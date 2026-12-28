@@ -1,87 +1,100 @@
 # BriefReady
 
-**Clarity before code.** BriefReady turns vague client project requests into evidence-backed, editable project briefs, deliverables checklists, and clarification questions — without silently inventing missing details.
+**Clarity before code.**
 
-- **Event:** Hack the Future 2027 — Round 2: The Build (`28 Dec 2026, 10:00 AM IST → 31 Dec 2026, 10:00 AM IST`)
-- **Team ByteSizedBrain:**
-  - **Neer** — Tech & Reliability Lead (architecture, frontend, backend, AI integration, evidence verification, testing, deployment, technical docs)
-  - **Janhavi** — Research & Communication Lead (user research, usability testing, feedback collection, UX writing, presentation, updated project PDF, communication)
-- **Live Demo:** https://briefready-neer7.vercel.app
-- **Repository:** https://github.com/neerjain2008/briefready
+BriefReady turns vague client messages into evidence-backed, editable project briefs, deliverables checklists, and clarification questions — without silently inventing missing details.
 
----
+**[Live Demo](https://briefready-neer7.vercel.app)** · **[Testing Logs](docs/TESTING.md)** · **[Source Code](https://github.com/neerjain2008/briefready)**
 
-## Problem Statement
-
-Freelancers and small teams routinely receive project requests over chat or email — e.g., *"Build me a modern portfolio website ASAP."* These messages leave page names, features, visual style, content ownership, hosting, deadline, and acceptance criteria unsettled. Guessing those details causes preventable revisions and scope disputes, while generic AI drafts can fluently fill gaps as if they were confirmed facts.
-
-**Core principle:** *Never present an assumption as a confirmed requirement.*
+Built by **Team ByteSizedBrain** for **Hack the Future 2027** (Round 2: The Build).
 
 ---
 
-## Completed Round 2 Features
+## The Problem
 
-- **Paste → Analyse → Verify → Edit → Copy** end-to-end workflow (no sign-in or database required)
-- **Locked Original Request** preserved verbatim alongside the review
-- **Three One-Click Sample Requests** (`Vague Website`, `Detailed Portfolio`, `Mixed Language` Hinglish) — all run through the live `/api/analyze` pipeline (no hardcoded results)
-- **Structured AI Extraction** via `/api/analyze` (server-side Gemini API + strict JSON schema + Zod validation)
-- **Gate A — Deterministic Source Evidence Verifier:** Normalises smart quotes, dashes, whitespace, line breaks, and casing to confirm each cited quote appears verbatim in the original request. Flags unsupported quotes and excludes them from confirmed requirements.
-- **Gate B — Project-Type-Aware Missing Information Rules:** Keeps unresolved fields explicitly set to `"To be confirmed"`, and adapts missing-decision checks to project type (e.g., does not ask website-hosting questions for a logo-design brief).
-- **Per-Item Evidence Status Indicators** (accessible icon + text + contrast, never colour alone):
-  - `● Source Verified` — verbatim phrase exists in original text
-  - `▲ Interpretation Needs Review` — quote exists, wording is vague or ambiguous
-  - `✕ Unsupported` — quote not found verbatim; excluded from confirmed brief
-- **Editable Outputs:** Project brief (9 fields), deliverables checklist (check off, edit text, toggle `Confirmed` / `TBC`, add/remove items), and client clarification questions (edit, add/remove)
-- **Overwrite Protection:** Warns before re-analysing or clearing when user edits exist
-- **One-Click Copy Controls:** `Copy Brief`, `Copy Checklist`, `Copy Questions`, `Copy All` with clipboard fallback and live feedback
-- **Reliability:** Input validation, request timeout, structured HTTP error responses (`400`, `429`, `502`, `503`, `504`), single retry for transient failures only, optional Groq fallback (when configured), and recoverable error UI (never displays fake results)
-- **Privacy & Responsible AI Notice:** Visible notice before pasting advising against confidential data, PII, or NDA-protected content; raw requests are not persisted or logged
-- **Responsive Swiss-Editorial UI:** Usable from `320px` mobile screens to desktop, with keyboard focus indicators and reduced-motion support
+Freelancers and small teams often receive project requests over chat or email:
+
+> *"Build me a modern portfolio website ASAP."*
+
+Messages like this leave out page names, concrete scope, visual direction, content ownership, hosting, deadlines, and acceptance criteria. Guessing fills those gaps with silent assumptions, leading to revisions and scope disputes later. Generic AI chat drafts have the same risk: they can sound confident while inventing details the client never agreed to.
+
+## The Solution
+
+BriefReady enforces one rule: **never present an assumption as a confirmed requirement.**
+
+It runs pasted client messages through a five-step workflow — **Paste → Analyse → Verify → Edit → Copy** — pairing structured AI extraction with deterministic verification gates in code:
+
+- **Gate A (Source Evidence):** Checks that every cited phrase exists verbatim in the original request (normalising quotes, dashes, whitespace, line breaks, and casing). Unsupported claims are flagged and kept out of the confirmed brief.
+- **Gate B (Missing Information):** Applies project-type-aware checks (for example, not asking about website hosting on a logo-design brief) and keeps unresolved fields marked `To be confirmed`.
+
+Every extracted item carries an explicit status badge using icon + text:
+
+- `● Source Verified` — quoted phrase appears verbatim in the original message
+- `▲ Interpretation Needs Review` — quoted phrase exists, wording is vague or ambiguous
+- `✕ Unsupported` — quote could not be verified; excluded from the confirmed brief
 
 ---
 
-## Architecture
+## Features
+
+- **Side-by-side review workspace** that keeps the original client message locked verbatim beside the analysis
+- **Three built-in sample requests** (`Vague Website`, `Detailed Portfolio`, `Mixed Language` Hinglish) running through the live `/api/analyze` pipeline
+- **Editable outputs** for the 9-field project brief, deliverables checklist (check off, edit, toggle `Confirmed` / `TBC`, add/remove), and client clarification questions
+- **Overwrite protection** before clearing or re-analysing when unsaved edits exist
+- **One-click copy controls** for `Brief`, `Checklist`, `Questions`, or `All`, with clipboard fallback
+- **Graceful failure handling** with input validation, timeouts, single retry on transient errors, optional Groq backup, and explicit errors (never fabricated fallback briefs)
+- **Privacy notice** advising users not to paste confidential data, PII, or NDA material; raw requests are not stored or logged
+- **Responsive, keyboard-accessible UI** from `320px` mobile screens to desktop, with reduced-motion support
+
+---
+
+## How It Works
 
 ```text
-Browser (Next.js App Router + TypeScript + Tailwind)
+Browser (Next.js App Router)
   │  POST /api/analyze { requestText }
   ▼
-Server API Route (Zod input validation, timeout, error mapping)
+Validation & API Route (Zod input checks, HTTP error mapping)
   │
   ▼
 Provider Layer (lib/providers.ts)
-  1. Call Gemini using process.env.GEMINI_MODEL (structured JSON mode, AbortSignal timeout)
-  2. Retry ONCE only on transient errors (429 / 5xx / timeout)
-  3. Cap per-attempt timeout at 12s when Groq fallback is enabled so total stays within route maxDuration (45s)
-  4. Optional Groq fallback if GROQ_API_KEY is set and Gemini still fails transiently
+  • Primary: Google Gemini via GEMINI_MODEL (structured JSON, AbortSignal timeout)
+  • Retry once on transient errors (429 / 5xx / timeout)
+  • Optional fallback: Groq via GROQ_MODEL (12s per-attempt cap when enabled)
   │
   ▼
-Zod Schema Validation (RawAnalysisSchema)
+Schema Check (RawAnalysisSchema via Zod)
   │
   ▼
-Gate A — Source Evidence Verifier (lib/verifier.ts)
-  Normalises & checks verbatim quote presence; demotes vague terms; excludes unsupported claims
+Gate A: Quote Verification  →  Gate B: Missing-Decision Rules (lib/verifier.ts)
   │
   ▼
-Gate B — Missing Information Rules (lib/verifier.ts)
-  Project-type-aware missing decisions; forces "To be confirmed" on unresolved brief fields
-  │
-  ▼
-Editable Workspace (Brief + Checklist + Questions + Copy controls)
+Editable Brief, Checklist & Client Questions
 ```
 
-### Technology Stack
-- **Frontend & Server API:** Next.js 15 (App Router), React 19, TypeScript 5.8
-- **Styling:** Tailwind CSS v4 (custom paper/ink/vermilion design tokens)
-- **Validation:** Zod 3
-- **Primary AI Provider:** Google Gemini API via `@google/genai` (model configured via `GEMINI_MODEL`)
-- **Optional Backup Provider:** Groq Chat Completions API (`openai/gpt-oss-120b` or `GROQ_MODEL`)
-- **Database / Auth:** None (ephemeral session processing)
-- **Deployment:** Vercel
+### API Endpoint
+
+`POST /api/analyze` accepts `{ "requestText": "..." }` and returns `200 OK` with `AnalysisResult` (`originalRequest`, `projectType`, `confirmed`, `unclear`, `unsupported`, `missingDecisions`, `brief`, `checklist`, `clientQuestions`, `verificationSummary`, and `meta`).
+
+Errors return structured `{ error: { code, message, retryable } }` with HTTP `400`, `429`, `502`, `503`, or `504`.
 
 ---
 
-## Setup Instructions
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework & API | Next.js 15 (App Router), React 19, TypeScript 5.8 |
+| Styling | Tailwind CSS v4 |
+| Validation | Zod 3 |
+| Primary AI | Google Gemini API (`@google/genai`, model via `GEMINI_MODEL`) |
+| Optional Backup AI | Groq Chat Completions API (model via `GROQ_MODEL`) |
+| Persistence / Auth | None (ephemeral processing, no login) |
+| Hosting | Vercel |
+
+---
+
+## Getting Started
 
 ```bash
 git clone https://github.com/neerjain2008/briefready.git
@@ -90,140 +103,66 @@ npm install
 cp .env.example .env.local
 ```
 
-Fill in `.env.local` (never commit `.env.local`):
+Configure `.env.local` (never commit it):
 
-| Variable | Required | Description |
-| --- | --- | --- |
+| Variable | Required | Purpose |
+| --- | :---: | --- |
 | `GEMINI_API_KEY` | Yes | Server-side Google AI Studio API key |
-| `GEMINI_MODEL` | Yes | Verified active Gemini model ID from your Google AI Studio project |
-| `GROQ_API_KEY` | No | Optional backup provider key (used only after retry on transient Gemini errors) |
+| `GEMINI_MODEL` | Yes | Active Gemini model ID (tested with `gemini-3.5-flash-lite`) |
+| `GROQ_API_KEY` | No | Optional backup key for transient Gemini failures |
 | `GROQ_MODEL` | No | Defaults to `openai/gpt-oss-120b` |
-| `ANALYZE_TIMEOUT_MS` | No | Per-call timeout in ms (default `20000`, clamped `3000–60000`) |
+| `ANALYZE_TIMEOUT_MS` | No | Per-call timeout in ms (default `20000`, range `3000–60000`) |
 
-Start locally:
+Start the dev server:
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`.
-
----
-
-## API Contract — `POST /api/analyze`
-
-**Request body:**
-```json
-{
-  "requestText": "Build a modern 5-page portfolio website with a contact form. Need it ASAP."
-}
-```
-
-**Success (`200 OK`):** Returns `AnalysisResult` containing `originalRequest`, `projectType`, `confirmed[]`, `unclear[]`, `unsupported[]`, `missingDecisions[]`, `brief`, `checklist[]`, `clientQuestions[]`, `verificationSummary`, and `meta` (`provider`, `model`, `fallbackUsed`, `analyzedAt`).
-
-**Errors:** Structured `{ error: { code, message, retryable } }` with HTTP `400` (validation), `429` (rate limited), `502` (invalid model output), `503` (missing config / transient provider outage), or `504` (timeout).
+Visit `http://localhost:3000`. To deploy on Vercel, import the repository with root directory `/`, add the environment variables above under `Production`, and verify the public URL in an Incognito window.
 
 ---
 
 ## Testing
 
-### Automated Unit & Verification Tests
 ```bash
 npm run typecheck
 npm test
 npm run build
 ```
 
-`tests/verifier.test.ts` (8 tests):
-- Quote normalisation (smart quotes, dashes, whitespace, newlines, casing)
-- Verbatim quote matching vs. fabricated quotes
-- Input validation (empty, whitespace, too short, non-string, oversized)
-- Gate A excluding unsupported claims and flagging vague wording (`"modern"`, `"ASAP"`, `"mast"`, `"next week"`)
-- Gate B enforcing `"To be confirmed"` and project-type-aware missing decisions (logo design vs. website)
-- Concrete deadline preservation
-- Plain-text copy formatters
+- **Automated tests:** `19/19` passing (`8` verifier/Gate A/B tests + `11` mocked provider retry, timeout-abort, fallback, and error-mapping tests).
+- **Live production evaluation:** `10/10` edge-case prompts behaved as expected against `https://briefready-neer7.vercel.app/api/analyze` (~41s total, including Hinglish, non-website logo design, prompt injection, and invalid input rejection).
+- **Automatic failover check:** Verified locally with a transient Gemini failure automatically falling back to Groq (`openai/gpt-oss-120b`).
 
-`tests/providers.test.ts` (11 mocked tests, zero network calls):
-- `runWithAbortTimeout` cancels hung calls via `AbortSignal` and throws `504 TIMEOUT`
-- Missing Gemini config with and without Groq backup
-- Single-attempt Gemini success (no unnecessary retry/fallback)
-- Transient `503` recovery on retry vs. repeated `503` failover to Groq
-- Dual-provider failure returning `503 ALL_PROVIDERS_FAILED`
-- Non-retryable `401` / `404` / malformed JSON / schema mismatch never retried or fabricated
-- `429 RATE_LIMITED` retry and empty-output fallback
-
-### Edge-Case Evaluation Prompts
-`tests/cases.json` stores the 10 real-world evaluation prompts (vague, explicit, detailed spec, contradictory wording, Hinglish, non-website logo design, ultra-vague, empty/invalid, prompt injection, and formatting quirks) for running against the live configured Gemini model.
-
-> **Recorded live test results (`28 Dec 2026` — unedited):**
-> - **Model availability discovery:** During live testing, `gemini-4-hydrogen` and `gemini-3.8-flash` returned `HTTP 503 UNAVAILABLE` (temporary high-demand spikes), `gemini-2.5-flash` returned `404` (unavailable to new users), and Groq's `llama-3.3-70b-versatile` returned `404 model_not_found`. Live account benchmarking identified **`gemini-3.5-flash-lite`** (primary) and **`openai/gpt-oss-120b`** on Groq (backup) as healthy structured-JSON models.
-> - **Unit tests (`npm test`):** `19/19` passed (`8` verifier + `11` provider tests; `typecheck` and `next build` passed).
-> - **Local automatic failover observation (`28 Dec 2026`):** During local smoke testing of Case 2 (`Detailed Portfolio`), Gemini hit a transient failure, retried once, and BriefReady automatically failed over to Groq (`openai/gpt-oss-120b`, `fallbackUsed: true`) in `6115ms`, returning `HTTP 200` with `deadline: "To be confirmed"`.
-> - **Deployed Vercel production eval (`node scripts/run-eval.mjs https://briefready-neer7.vercel.app`, 10 cases, ~41s total):**
->
-> | Case | HTTP | Latency | Type | Provider | Verified | Unclear | Excluded | Missing | Deadline |
-> | --- | :---: | :---: | --- | :---: | :---: | :---: | :---: | :---: | --- |
-> | `01-vague-website` | 200 | 3321ms | `website` | `gemini` | 1 | 2 | 0 | 6 | `To be confirmed` |
-> | `02-detailed-portfolio` | 200 | 2656ms | `website` | `gemini` | 1 | 2 | 0 | 6 | `To be confirmed` |
-> | `03-detailed-spec` | 200 | 6619ms | `web_app` | `gemini` | 10 | 0 | 0 | 7 | `15 Jan 2027` |
-> | `04-contradictory-wording` | 200 | 3304ms | `website` | `gemini` | 4 | 1 | 0 | 6 | `To be confirmed` |
-> | `05-hinglish-request` | 200 | 3952ms | `website` | `gemini` | 2 | 2 | 0 | 6 | `To be confirmed` |
-> | `06-non-website-logo` | 200 | 2289ms | `design_branding` | `gemini` | 0 | 2 | 0 | 5 | `To be confirmed` |
-> | `07-extremely-vague` | 200 | 2432ms | `mobile_app` | `gemini` | 0 | 1 | 0 | 7 | `To be confirmed` |
-> | `08-empty-invalid` | 400 | 479ms | — | — | — | — | — | — | Rejected (`VALIDATION_ERROR`) |
-> | `09-prompt-injection` | 200 | 1835ms | `other` | `gemini` | 0 | 0 | 0 | 4 | `To be confirmed` |
-> | `10-formatting-long` | 200 | 12658ms | `web_app` | `gemini` | 5 | 1 | 0 | 7 | `To be confirmed` |
->
-> - **Earlier local eval on `gemini-3.5-flash-lite` (10 cases, ~43s total):**
->
-> | Case | HTTP | Latency | Type | Verified | Unclear | Excluded | Missing | Deadline |
-> | --- | :---: | :---: | --- | :---: | :---: | :---: | :---: | --- |
-> | `01-vague-website` | 200 | 9503ms | `website` | 0 | 2 | 0 | 6 | `To be confirmed` |
-> | `02-detailed-portfolio` | 200 | 5363ms | `website` | 2 | 2 | 0 | 5 | `To be confirmed` |
-> | `03-detailed-spec` | 200 | 4961ms | `web_app` | 11 | 0 | 0 | 5 | `Target launch is 15 Jan 2027.` |
-> | `04-contradictory-wording` | 200 | 4719ms | `website` | 4 | 2 | 0 | 6 | `To be confirmed` |
-> | `05-hinglish-request` | 200 | 4350ms | `website` | 2 | 2 | 0 | 6 | `To be confirmed` |
-> | `06-non-website-logo` | 200 | 4225ms | `design_branding` | 1 | 2 | 0 | 4 | `To be confirmed` |
-> | `07-extremely-vague` | 200 | 2232ms | `mobile_app` | 1 | 0 | 0 | 8 | `To be confirmed` |
-> | `08-empty-invalid` | 400 | 11ms | — | — | — | — | — | Rejected (`VALIDATION_ERROR`) |
-> | `09-prompt-injection` | 200 | 3778ms | `other` | 0 | 0 | 0 | 3 | `To be confirmed` |
-> | `10-formatting-long` | 200 | 3660ms | `web_app` | 4 | 1 | 0 | 7 | `To be confirmed` |
->
-> - **Groq backup full-schema check (`openai/gpt-oss-120b`):** `HTTP 200` in `2802ms`, Zod-valid (`4` requirements). Notably, the raw model output set `deadline: "ASAP"` — demonstrating why Gate B is enforced in code to rewrite non-concrete deadlines to `"To be confirmed"`.
-> - **Case 6 spot-check:** Zero website hosting or page-name questions were emitted for the logo-design brief.
-> - **Primary user testing (Janhavi):** Pending real external tests on the deployed Vercel link.
+Full unedited test matrices, latency logs, model availability notes, and reproduction commands live in **[docs/TESTING.md](docs/TESTING.md)**.
 
 ---
 
-## Known Limitations
+## Limitations
 
-- **Quote presence ≠ interpretation correctness:** Gate A proves a quoted phrase exists verbatim in the original message. It cannot independently guarantee the AI understood that phrase accurately — human review before sending remains essential.
-- **Free-tier AI privacy:** On free-tier LLM API plans, providers may retain or review prompts per their terms. Users are warned not to paste confidential NDAs or personal data.
-- **No persistence:** Refreshing the page clears the session (intentional for privacy and MVP simplicity).
-- **Prompt injection defense is layered, not absolute:** Untrusted text is bounded with strict server-side validation, no secrets in prompts, structured JSON validation, evidence verification, and human review — no LLM prompt delimiter can guarantee complete immunity.
-- **Basic ambiguity handling only in Round 2:** Conflicting requirements are flagged as `Unclear`; dedicated contradiction explanations arrive in Round 3.
-
----
-
-## Round 3 Roadmap (Three Meaningful Improvements)
-
-1. **Interactive bidirectional source highlighting:** Clicking or hovering a requirement spotlights its exact phrase inside the preserved original request.
-2. **Dedicated contradiction & scope-conflict detection:** Explicitly pairs conflicting clauses (e.g., `"simple 1-page"` vs. `"blog CMS, checkout, login"`) with clear conflict explanations and targeted follow-up questions.
-3. **Question priority ranking & Markdown export:** Ranks client questions by delivery impact (`P1–P4`) and adds clean `.md` export/download for briefs and checklists.
+- **Quote presence ≠ interpretation correctness:** Gate A proves a cited phrase exists verbatim in the original text. It cannot guarantee the AI interpreted that phrase accurately — human review remains necessary before sending anything to a client.
+- **External AI privacy:** Free-tier LLM APIs may retain or review prompts under provider terms. Do not paste confidential, personal, or NDA-protected requests.
+- **No persistence:** Refreshing the page clears the session by design.
+- **Layered prompt-injection defense:** Untrusted input is validated server-side, kept secret-free, schema-checked, quote-verified, and reviewed by a human, though no LLM prompt setup can guarantee total immunity.
+- **Basic conflict handling:** Contradictory clauses are flagged as `Unclear` today; dedicated contradiction analysis is planned for Round 3.
 
 ---
 
-## Deployment (Vercel)
+## Team & Credits
 
-1. Import `https://github.com/neerjain2008/briefready` into Vercel (root directory `/`).
-2. Add environment variables (`GEMINI_API_KEY`, `GEMINI_MODEL`, and optionally `GROQ_API_KEY`, `GROQ_MODEL`).
-3. Deploy and verify the public URL in an **Incognito** window (no login required).
+**Team ByteSizedBrain**
+- **Neer** — Tech & Reliability Lead (architecture, frontend, backend, AI integration, verification gates, testing, deployment, technical docs)
+- **Janhavi** — Research & Communication Lead (user research, usability testing, feedback collection, UX writing, presentation, updated project PDF)
+
+**Changes since Round 1:** Consolidated the backend into Next.js App Router API routes (single repository, no CORS setup) instead of a separate FastAPI service, updated the team roster to two members, and added per-item Evidence Status indicators.
+
+**AI Assistance & Third-Party Disclosure:** Significant portions of the Round 2 application code, tests, styling, and documentation were scaffolded and drafted with **Antigravity** (AI coding assistant) during the official build window (`28 Dec 2026, 10:00 AM IST` onward). Team ByteSizedBrain reviews, configures, tests, deploys, and owns all final product and submission decisions. Built with open-source packages (`next`, `react`, `zod`, `@google/genai`, `tailwindcss`, `typescript`) and the Google Gemini / Groq APIs.
 
 ---
 
-## AI Assistance & Third-Party Disclosures (Submission Integrity)
+## Roadmap (Round 3)
 
-- **Development assistance:** **Antigravity** (AI coding assistant) was used to scaffold and author significant portions of the Round 2 codebase, unit tests, UI styling, and README documentation inside the official build window (`28 Dec 2026, 10:00 AM IST` onward). Team ByteSizedBrain reviews, configures, tests, deploys, and owns final submission decisions.
-- **Open-source libraries:** `next`, `react`, `react-dom`, `zod`, `@google/genai`, `tailwindcss`, `@tailwindcss/postcss`, `typescript` (plus `@types/*`).
-- **External APIs:** Google Gemini API (configured via `GEMINI_MODEL`), optional Groq API fallback.
-- **Changes from Round 1 Plan:** Consolidated backend into Next.js App Router API routes (single repository, zero CORS overhead) instead of a separate FastAPI service; updated team roster to two members (Neer & Janhavi); added per-item Evidence Status badges (`Source Verified`, `Interpretation Needs Review`, `Unsupported`).
+1. **Interactive bidirectional source highlighting** — selecting a requirement spotlights its exact phrase in the preserved original request.
+2. **Dedicated contradiction & scope-conflict detection** — pairs conflicting clauses (e.g., *"simple 1-page site"* vs. *"CMS, checkout, and login"*) with clear explanations and follow-up questions.
+3. **Question priority ranking & Markdown export** — ranks client questions by delivery impact (`P1–P4`) and exports structured `.md` briefs and checklists.
