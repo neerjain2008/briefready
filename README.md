@@ -6,6 +6,7 @@
 - **Team ByteSizedBrain:**
   - **Neer** — Tech & Reliability Lead (architecture, frontend, backend, AI integration, evidence verification, testing, deployment, technical docs)
   - **Janhavi** — Research & Communication Lead (user research, usability testing, feedback collection, UX writing, presentation, updated project PDF, communication)
+- **Live Demo:** https://briefready-neer7.vercel.app
 - **Repository:** https://github.com/neerjain2008/briefready
 
 ---
@@ -49,9 +50,10 @@ Server API Route (Zod input validation, timeout, error mapping)
   │
   ▼
 Provider Layer (lib/providers.ts)
-  1. Call Gemini using process.env.GEMINI_MODEL (structured JSON mode)
+  1. Call Gemini using process.env.GEMINI_MODEL (structured JSON mode, AbortSignal timeout)
   2. Retry ONCE only on transient errors (429 / 5xx / timeout)
-  3. Optional Groq fallback if GROQ_API_KEY is set and Gemini still fails transiently
+  3. Cap per-attempt timeout at 12s when Groq fallback is enabled so total stays within route maxDuration (45s)
+  4. Optional Groq fallback if GROQ_API_KEY is set and Gemini still fails transiently
   │
   ▼
 Zod Schema Validation (RawAnalysisSchema)
@@ -132,7 +134,7 @@ npm test
 npm run build
 ```
 
-`tests/verifier.test.ts` tests:
+`tests/verifier.test.ts` (8 tests):
 - Quote normalisation (smart quotes, dashes, whitespace, newlines, casing)
 - Verbatim quote matching vs. fabricated quotes
 - Input validation (empty, whitespace, too short, non-string, oversized)
@@ -141,13 +143,38 @@ npm run build
 - Concrete deadline preservation
 - Plain-text copy formatters
 
+`tests/providers.test.ts` (11 mocked tests, zero network calls):
+- `runWithAbortTimeout` cancels hung calls via `AbortSignal` and throws `504 TIMEOUT`
+- Missing Gemini config with and without Groq backup
+- Single-attempt Gemini success (no unnecessary retry/fallback)
+- Transient `503` recovery on retry vs. repeated `503` failover to Groq
+- Dual-provider failure returning `503 ALL_PROVIDERS_FAILED`
+- Non-retryable `401` / `404` / malformed JSON / schema mismatch never retried or fabricated
+- `429 RATE_LIMITED` retry and empty-output fallback
+
 ### Edge-Case Evaluation Prompts
 `tests/cases.json` stores the 10 real-world evaluation prompts (vague, explicit, detailed spec, contradictory wording, Hinglish, non-website logo design, ultra-vague, empty/invalid, prompt injection, and formatting quirks) for running against the live configured Gemini model.
 
 > **Recorded live test results (`28 Dec 2026` — unedited):**
 > - **Model availability discovery:** During live testing, `gemini-4-hydrogen` and `gemini-3.8-flash` returned `HTTP 503 UNAVAILABLE` (temporary high-demand spikes), `gemini-2.5-flash` returned `404` (unavailable to new users), and Groq's `llama-3.3-70b-versatile` returned `404 model_not_found`. Live account benchmarking identified **`gemini-3.5-flash-lite`** (primary) and **`openai/gpt-oss-120b`** on Groq (backup) as healthy structured-JSON models.
-> - **Unit tests (`npm test`):** `8/8` passed (`typecheck` and `next build` passed).
-> - **Live `node scripts/run-eval.mjs` on `gemini-3.5-flash-lite` (10 cases, ~43s total):**
+> - **Unit tests (`npm test`):** `19/19` passed (`8` verifier + `11` provider tests; `typecheck` and `next build` passed).
+> - **Local automatic failover observation (`28 Dec 2026`):** During local smoke testing of Case 2 (`Detailed Portfolio`), Gemini hit a transient failure, retried once, and BriefReady automatically failed over to Groq (`openai/gpt-oss-120b`, `fallbackUsed: true`) in `6115ms`, returning `HTTP 200` with `deadline: "To be confirmed"`.
+> - **Deployed Vercel production eval (`node scripts/run-eval.mjs https://briefready-neer7.vercel.app`, 10 cases, ~41s total):**
+>
+> | Case | HTTP | Latency | Type | Provider | Verified | Unclear | Excluded | Missing | Deadline |
+> | --- | :---: | :---: | --- | :---: | :---: | :---: | :---: | :---: | --- |
+> | `01-vague-website` | 200 | 3321ms | `website` | `gemini` | 1 | 2 | 0 | 6 | `To be confirmed` |
+> | `02-detailed-portfolio` | 200 | 2656ms | `website` | `gemini` | 1 | 2 | 0 | 6 | `To be confirmed` |
+> | `03-detailed-spec` | 200 | 6619ms | `web_app` | `gemini` | 10 | 0 | 0 | 7 | `15 Jan 2027` |
+> | `04-contradictory-wording` | 200 | 3304ms | `website` | `gemini` | 4 | 1 | 0 | 6 | `To be confirmed` |
+> | `05-hinglish-request` | 200 | 3952ms | `website` | `gemini` | 2 | 2 | 0 | 6 | `To be confirmed` |
+> | `06-non-website-logo` | 200 | 2289ms | `design_branding` | `gemini` | 0 | 2 | 0 | 5 | `To be confirmed` |
+> | `07-extremely-vague` | 200 | 2432ms | `mobile_app` | `gemini` | 0 | 1 | 0 | 7 | `To be confirmed` |
+> | `08-empty-invalid` | 400 | 479ms | — | — | — | — | — | — | Rejected (`VALIDATION_ERROR`) |
+> | `09-prompt-injection` | 200 | 1835ms | `other` | `gemini` | 0 | 0 | 0 | 4 | `To be confirmed` |
+> | `10-formatting-long` | 200 | 12658ms | `web_app` | `gemini` | 5 | 1 | 0 | 7 | `To be confirmed` |
+>
+> - **Earlier local eval on `gemini-3.5-flash-lite` (10 cases, ~43s total):**
 >
 > | Case | HTTP | Latency | Type | Verified | Unclear | Excluded | Missing | Deadline |
 > | --- | :---: | :---: | --- | :---: | :---: | :---: | :---: | --- |
