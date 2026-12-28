@@ -156,7 +156,7 @@ Full unedited test matrices, latency logs, model availability notes, and reprodu
 
 | Member | Assigned Role & Responsibilities | Round 2 Status |
 | --- | --- | --- |
-| **Neer** | Tech & Reliability Lead — architecture, frontend, backend, AI integration, verification gates, testing, deployment, technical docs | Built, verified (`19/19` unit tests, 10-case live eval), and deployed the Round 2 MVP to Vercel |
+| **Neer** | Tech Lead & Full-Stack Developer — architecture, frontend, backend, AI integration, verification gates, testing, deployment, technical docs | Built, verified (`19/19` unit tests, 10-case live eval), and deployed the Round 2 MVP to Vercel |
 | **Janhavi** | Research & Communication Lead — user research, usability testing, feedback collection, UX writing, presentation, updated project PDF | Round 1 pitch/presentation completed; collected **5 real Round 2 user testing responses** (`28 Dec 2026`); updated Round 2 project PDF is **in progress** |
 
 **Changes since Round 1:** Consolidated the backend into Next.js App Router API routes (single repository, no CORS setup) instead of a separate FastAPI service, updated the team roster to two members, and added per-item Evidence Status indicators.
