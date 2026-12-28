@@ -111,6 +111,31 @@ Target: `http://localhost:3000/api/analyze` (~43s total)
 
 ---
 
-## User Testing Status
+## User Testing Results (`28 Dec 2026`, unedited summary)
 
-External usability testing with freelancers and students (led by Janhavi) is in progress on the deployed link. Real feedback and follow-up fixes will be logged here once collected.
+Five real responses were collected by Janhavi via Google Forms against the live deployment (`https://briefready-neer7.vercel.app`) on `28 Dec 2026` (`16:37–20:12 IST`). Responses are anonymised below (`T1–T5`).
+
+| ID | Time (IST) | Role | Device | Request Tested | Clarity (1–5) | Invented Detail? | Would Send Qs? | Edit & Copy Smooth? | Tester Comment (verbatim) |
+| --- | :---: | --- | --- | --- | :---: | :---: | :---: | :---: | --- |
+| T1 | 16:37 | Student builder | Laptop / Desktop | Sample 1: Vague Website | 5 | No | Yes, as-is | Yes | *"Nothing was confusing. The side-by-side view is really clear— ust slightly tighter padding on mobile screens would make it nicer to scroll through"* |
+| T2 | 16:50 | Other | Phone | Sample 1: Vague Website | 4 | No | Yes, as-is | Mostly — minor issue | *"Improving the layout and making the instructions clearer would make the experience smoother and more user-friendly."* |
+| T3 | 16:56 | Student builder | Laptop / Desktop | Own non-confidential request | 5 | No | Yes, as-is | Yes | *"The website was well-organised and informative, but I wish there were even more content to explore."* |
+| T4 | 17:14 | Student builder | Phone | Sample 1: Vague Website | 4 | No | Yes, as-is | Mostly — minor issue | *"No,It wasn’t Confusing. But a little bit Customisation would make it better."* |
+| T5 | 20:12 | Student builder | Laptop / Desktop | Own non-confidential request | 5 | No | Yes, as-is | Yes | *"Functioning is good, i dont find anything broke"* |
+
+### Summary (`n = 5`)
+- **Clarity of Confirmed vs. Unclear vs. Missing:** mean **`4.6 / 5`** (`5/5` on desktop `n=3`, `4/5` on phone `n=2`).
+- **Perceived assumptions / invented details:** **`5/5` answered No** *(small sample; not a guarantee against misinterpretation)*.
+- **Would send copied client questions:** **`5/5` answered Yes, as-is**.
+- **Editing & copying smoothness:** **`3/3` desktop testers answered Yes**; **`2/2` phone testers answered "Mostly — minor issue"**.
+
+### Changes Made Directly From This Feedback
+1. **Tighter mobile spacing & layout** (`T1`, `T2`): reduced mobile outer padding, card padding, masthead spacing, and default textarea height so phones scroll cleanly without wasted space.
+2. **Clearer step-by-step guidance & jump links** (`T2`): added a compact 3-step guide directly above the input box and an inline `Jump:` anchor bar (`Confirmed · Unclear · Missing · Brief · Checklist · Questions`) below the copy buttons.
+3. **Improved mobile editing UX** (`T2`, `T4` — phone *"Mostly — minor issue"*): changed single-line checklist and question editors to multi-line `<textarea>` fields, bumped mobile input text to `16px` (`sm:text-[14px]`) to prevent iOS Safari zoom-on-focus, and slightly enlarged mobile tap targets on `TBC` / `✕` buttons.
+4. **Brief customisation filter** (`T4`): added an `All (9)` / `Unconfirmed Only` toggle on the Editable Project Brief so users can focus straight on unresolved fields.
+
+### Known Sample Limitations
+- `4/5` respondents were student builders and `1/5` selected *Other* — no full-time freelance designers or agencies have submitted via the form yet.
+- `3/5` tested Sample 1 and `2/5` tested their own requests — Sample 3 (Hinglish) and non-website briefs were covered in automated eval cases rather than this form sample.
+- Follow-up round with a freelancer and a Hinglish/mobile test after these UI fixes would strengthen Round 3 evidence.

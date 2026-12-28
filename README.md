@@ -134,6 +134,7 @@ npm run build
 - **Automated tests:** `19/19` passing (`8` verifier/Gate A/B tests + `11` mocked provider retry, timeout-abort, fallback, and error-mapping tests).
 - **Live production evaluation:** All 10 evaluation cases completed with their expected HTTP outcomes against `https://briefready-neer7.vercel.app/api/analyze` (~41s total, including Hinglish, non-website logo design, prompt injection, and invalid input rejection). Detailed extraction accuracy and limitations are documented separately in [docs/TESTING.md](docs/TESTING.md).
 - **Automatic failover check:** Verified locally with a transient Gemini failure automatically falling back to Groq (`openai/gpt-oss-120b`).
+- **User testing:** `5` real responses collected on `28 Dec 2026` (`4.6/5` mean clarity, `3/3` desktop smooth editing vs. `2/2` phone minor friction) — led directly to tighter mobile spacing, multi-line mobile edit fields, inline instructions, section jump links, and an `Unconfirmed Only` brief filter.
 
 Full unedited test matrices, latency logs, model availability notes, and reproduction commands live in **[docs/TESTING.md](docs/TESTING.md)**.
 
@@ -156,7 +157,7 @@ Full unedited test matrices, latency logs, model availability notes, and reprodu
 | Member | Assigned Role & Responsibilities | Round 2 Status |
 | --- | --- | --- |
 | **Neer** | Tech & Reliability Lead — architecture, frontend, backend, AI integration, verification gates, testing, deployment, technical docs | Built, verified (`19/19` unit tests, 10-case live eval), and deployed the Round 2 MVP to Vercel |
-| **Janhavi** | Research & Communication Lead — user research, usability testing, feedback collection, UX writing, presentation, updated project PDF | Round 1 pitch/presentation completed; live Round 2 usability testing and updated project PDF are **in progress** |
+| **Janhavi** | Research & Communication Lead — user research, usability testing, feedback collection, UX writing, presentation, updated project PDF | Round 1 pitch/presentation completed; collected **5 real Round 2 user testing responses** (`28 Dec 2026`); updated Round 2 project PDF is **in progress** |
 
 **Changes since Round 1:** Consolidated the backend into Next.js App Router API routes (single repository, no CORS setup) instead of a separate FastAPI service, updated the team roster to two members, and added per-item Evidence Status indicators.
 
