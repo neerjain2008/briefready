@@ -23,6 +23,29 @@ export interface ProviderSuccess {
   fallbackUsed: boolean;
 }
 
+export interface ProviderEnv {
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  GROQ_API_KEY?: string;
+  GROQ_MODEL?: string;
+  ANALYZE_TIMEOUT_MS?: string;
+}
+
+export interface ProviderDeps {
+  geminiGenerate?: (args: {
+    requestText: string;
+    apiKey: string;
+    model: string;
+    abortSignal: AbortSignal;
+  }) => Promise<string | undefined>;
+  fetchFn?: typeof fetch;
+  sleepMs?: (ms: number) => Promise<void>;
+  env?: ProviderEnv;
+}
+
+const FALLBACK_ATTEMPT_CAP_MS = 12000;
+const RETRY_DELAY_MS = 450;
+
 const GEMINI_RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,
   properties: {
@@ -106,12 +129,16 @@ const GEMINI_RESPONSE_SCHEMA: Schema = {
   required: ["projectType", "requirements", "missingDecisions", "brief", "checklist", "clientQuestions"],
 };
 
-function getTimeoutMs(): number {
-  const raw = Number(process.env.ANALYZE_TIMEOUT_MS);
+function getTimeoutMs(rawValue: string | undefined): number {
+  const raw = Number(rawValue);
   if (Number.isFinite(raw) && raw >= 3000 && raw <= 60000) {
     return raw;
   }
   return 20000;
+}
+
+function getAttemptTimeoutMs(baseTimeoutMs: number, hasFallback: boolean): number {
+  return hasFallback ? Math.min(baseTimeoutMs, FALLBACK_ATTEMPT_CAP_MS) : baseTimeoutMs;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -153,23 +180,6 @@ function isTransientError(err: unknown): boolean {
   return false;
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<T>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new AnalyzeProviderError(`${label} timed out after ${Math.round(timeoutMs / 1000)}s.`, 504, "TIMEOUT", true)),
-          timeoutMs
-        );
-      }),
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-
 function parseAndValidateModelJson(rawText: string | undefined, providerLabel: string): RawAnalysis {
   if (!rawText || !rawText.trim()) {
     throw new AnalyzeProviderError(
@@ -202,27 +212,77 @@ function parseAndValidateModelJson(rawText: string | undefined, providerLabel: s
   return validated.data;
 }
 
-async function callGeminiOnce(requestText: string, apiKey: string, model: string): Promise<RawAnalysis> {
-  const ai = new GoogleGenAI({ apiKey });
-  const timeoutMs = getTimeoutMs();
+async function defaultGeminiGenerate(args: {
+  requestText: string;
+  apiKey: string;
+  model: string;
+  abortSignal: AbortSignal;
+}): Promise<string | undefined> {
+  const ai = new GoogleGenAI({ apiKey: args.apiKey });
+  const response = await ai.models.generateContent({
+    model: args.model,
+    contents: buildUserPrompt(args.requestText),
+    config: {
+      systemInstruction: BRIEFREADY_SYSTEM_PROMPT,
+      responseMimeType: "application/json",
+      responseSchema: GEMINI_RESPONSE_SCHEMA,
+      temperature: 0,
+      abortSignal: args.abortSignal,
+    },
+  });
+  return response.text;
+}
 
+export async function runWithAbortTimeout<T>(
+  operation: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number,
+  label: string
+): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+
+  const timeoutError = () =>
+    new AnalyzeProviderError(
+      `${label} timed out after ${Math.max(1, Math.round(timeoutMs / 1000))}s.`,
+      504,
+      "TIMEOUT",
+      true
+    );
+
+  try {
+    const abortPromise = new Promise<never>((_, reject) => {
+      onAbort = () => reject(timeoutError());
+      controller.signal.addEventListener("abort", onAbort, { once: true });
+      timer = setTimeout(() => controller.abort(), timeoutMs);
+    });
+
+    return await Promise.race([operation(controller.signal), abortPromise]);
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw timeoutError();
+    }
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (onAbort) controller.signal.removeEventListener("abort", onAbort);
+  }
+}
+
+async function callGeminiOnce(
+  requestText: string,
+  apiKey: string,
+  model: string,
+  timeoutMs: number,
+  geminiGenerate: NonNullable<ProviderDeps["geminiGenerate"]>
+): Promise<RawAnalysis> {
   let responseText: string | undefined;
   try {
-    const response = await withTimeout(
-      ai.models.generateContent({
-        model,
-        contents: buildUserPrompt(requestText),
-        config: {
-          systemInstruction: BRIEFREADY_SYSTEM_PROMPT,
-          responseMimeType: "application/json",
-          responseSchema: GEMINI_RESPONSE_SCHEMA,
-          temperature: 0,
-        },
-      }),
+    responseText = await runWithAbortTimeout(
+      (abortSignal) => geminiGenerate({ requestText, apiKey, model, abortSignal }),
       timeoutMs,
       "Gemini API"
     );
-    responseText = response.text;
   } catch (err) {
     if (err instanceof AnalyzeProviderError) throw err;
     const status = parseStatus(err);
@@ -264,38 +324,46 @@ async function callGeminiOnce(requestText: string, apiKey: string, model: string
   return parseAndValidateModelJson(responseText, "Gemini");
 }
 
-async function callGroqOnce(requestText: string, apiKey: string, model: string): Promise<RawAnalysis> {
-  const controller = new AbortController();
-  const timeoutMs = getTimeoutMs();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
+async function callGroqOnce(
+  requestText: string,
+  apiKey: string,
+  model: string,
+  timeoutMs: number,
+  fetchFn: typeof fetch
+): Promise<RawAnalysis> {
   let res: Response;
   try {
-    res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        messages: [
-          { role: "system", content: BRIEFREADY_SYSTEM_PROMPT },
-          { role: "user", content: buildUserPrompt(requestText) },
-        ],
-        response_format: {
-          type: "json_schema",
-          json_schema: {
-            name: "briefready_analysis",
-            strict: true,
-            schema: ANALYSIS_JSON_SCHEMA,
+    res = await runWithAbortTimeout(
+      (signal) =>
+        fetchFn("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
           },
-        },
-      }),
-      signal: controller.signal,
-    });
+          body: JSON.stringify({
+            model,
+            temperature: 0,
+            messages: [
+              { role: "system", content: BRIEFREADY_SYSTEM_PROMPT },
+              { role: "user", content: buildUserPrompt(requestText) },
+            ],
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: "briefready_analysis",
+                strict: true,
+                schema: ANALYSIS_JSON_SCHEMA,
+              },
+            },
+          }),
+          signal,
+        }),
+      timeoutMs,
+      "Backup provider"
+    );
   } catch (err) {
+    if (err instanceof AnalyzeProviderError) throw err;
     const timedOut = err instanceof Error && err.name === "AbortError";
     throw new AnalyzeProviderError(
       timedOut ? "Backup provider timed out. Please retry." : "Backup provider network failure.",
@@ -303,8 +371,6 @@ async function callGroqOnce(requestText: string, apiKey: string, model: string):
       timedOut ? "TIMEOUT" : "PROVIDER_TRANSIENT",
       true
     );
-  } finally {
-    clearTimeout(timer);
   }
 
   if (!res.ok) {
@@ -332,20 +398,29 @@ async function callGroqOnce(requestText: string, apiKey: string, model: string):
 
 /**
  * 7-step provider strategy:
- * - Call Gemini using process.env.GEMINI_MODEL
+ * - Call Gemini using process.env.GEMINI_MODEL (with AbortSignal cancellation)
  * - Retry ONCE only for transient failures (429/5xx/timeout)
+ * - Cap per-attempt timeout at 12s when Groq fallback is enabled so total stays within route maxDuration
  * - Use Groq fallback ONLY if configured AND Gemini still fails transiently
  * - Never log raw client text or API secrets
  */
-export async function analyzeWithProviders(requestText: string): Promise<ProviderSuccess> {
-  const geminiKey = process.env.GEMINI_API_KEY?.trim();
-  const geminiModel = process.env.GEMINI_MODEL?.trim();
-  const groqKey = process.env.GROQ_API_KEY?.trim();
-  const groqModel = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
+export async function analyzeWithProviders(
+  requestText: string,
+  deps: ProviderDeps = {}
+): Promise<ProviderSuccess> {
+  const env = deps.env ?? process.env;
+  const geminiKey = env.GEMINI_API_KEY?.trim();
+  const geminiModel = env.GEMINI_MODEL?.trim();
+  const groqKey = env.GROQ_API_KEY?.trim();
+  const groqModel = env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
+  const baseTimeoutMs = getTimeoutMs(env.ANALYZE_TIMEOUT_MS);
+  const geminiGenerate = deps.geminiGenerate ?? defaultGeminiGenerate;
+  const fetchFn = deps.fetchFn ?? fetch;
+  const sleepMs = deps.sleepMs ?? sleep;
 
   if (!geminiKey || !geminiModel) {
     if (groqKey) {
-      const raw = await callGroqOnce(requestText, groqKey, groqModel);
+      const raw = await callGroqOnce(requestText, groqKey, groqModel, baseTimeoutMs, fetchFn);
       return { raw, provider: "groq", model: groqModel, fallbackUsed: true };
     }
     throw new AnalyzeProviderError(
@@ -356,23 +431,25 @@ export async function analyzeWithProviders(requestText: string): Promise<Provide
     );
   }
 
+  const attemptTimeoutMs = getAttemptTimeoutMs(baseTimeoutMs, Boolean(groqKey));
+
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const raw = await callGeminiOnce(requestText, geminiKey, geminiModel);
+      const raw = await callGeminiOnce(requestText, geminiKey, geminiModel, attemptTimeoutMs, geminiGenerate);
       return { raw, provider: "gemini", model: geminiModel, fallbackUsed: false };
     } catch (err) {
       lastError = err;
       if (!isTransientError(err) || attempt === 1) {
         break;
       }
-      await sleep(450);
+      await sleepMs(RETRY_DELAY_MS);
     }
   }
 
   if (groqKey && isTransientError(lastError)) {
     try {
-      const raw = await callGroqOnce(requestText, groqKey, groqModel);
+      const raw = await callGroqOnce(requestText, groqKey, groqModel, attemptTimeoutMs, fetchFn);
       return { raw, provider: "groq", model: groqModel, fallbackUsed: true };
     } catch {
       // Throw transparent failure below when both providers fail.
