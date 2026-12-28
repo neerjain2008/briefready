@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f4f1ea;
+  --paper-alt: #eae4d8;
+  --surface: #fcfbf8;
+  --ink: #111110;
+  --charcoal: #3a3833;
+  --muted: #5d5850;
+  --rule: #d0c9bc;
+  --vermilion: #e03e1a;
+  --vermilion-soft: #fbe6df;
+  --vermilion-border: #e59e8b;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-alt: var(--paper-alt);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-charcoal: var(--charcoal);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-vermilion: var(--vermilion);
+  --color-vermilion-soft: var(--vermilion-soft);
+  --color-vermilion-border: var(--vermilion-border);
+  --font-sans: "Avenir Next", "Helvetica Neue", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-mono: Menlo, "SFMono-Regular", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+html,
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--vermilion-soft);
+  color: var(--ink);
+}
+
+/* Crisp Swiss focus outline for keyboard accessibility */
+:focus-visible {
+  outline: 2px solid var(--vermilion);
+  outline-offset: 2px;
+}
+
+/* Calm hairline textarea & inputs */
+textarea,
+input[type="text"] {
+  font-family: inherit;
+}
+
+@keyframes briefreadyPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.br-loading-bar {
+  animation: briefreadyPulse 1.3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-loading-bar {
+    animation: none;
+  }
+}
