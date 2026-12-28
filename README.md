@@ -73,7 +73,7 @@ Editable Workspace (Brief + Checklist + Questions + Copy controls)
 - **Styling:** Tailwind CSS v4 (custom paper/ink/vermilion design tokens)
 - **Validation:** Zod 3
 - **Primary AI Provider:** Google Gemini API via `@google/genai` (model configured via `GEMINI_MODEL`)
-- **Optional Backup Provider:** Groq Chat Completions API (`llama-3.3-70b-versatile` or `GROQ_MODEL`)
+- **Optional Backup Provider:** Groq Chat Completions API (`openai/gpt-oss-120b` or `GROQ_MODEL`)
 - **Database / Auth:** None (ephemeral session processing)
 - **Deployment:** Vercel
 
@@ -95,7 +95,7 @@ Fill in `.env.local` (never commit `.env.local`):
 | `GEMINI_API_KEY` | Yes | Server-side Google AI Studio API key |
 | `GEMINI_MODEL` | Yes | Verified active Gemini model ID from your Google AI Studio project |
 | `GROQ_API_KEY` | No | Optional backup provider key (used only after retry on transient Gemini errors) |
-| `GROQ_MODEL` | No | Defaults to `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | No | Defaults to `openai/gpt-oss-120b` |
 | `ANALYZE_TIMEOUT_MS` | No | Per-call timeout in ms (default `20000`, clamped `3000–60000`) |
 
 Start locally:
@@ -144,7 +144,27 @@ npm run build
 ### Edge-Case Evaluation Prompts
 `tests/cases.json` stores the 10 real-world evaluation prompts (vague, explicit, detailed spec, contradictory wording, Hinglish, non-website logo design, ultra-vague, empty/invalid, prompt injection, and formatting quirks) for running against the live configured Gemini model.
 
-> Live LLM benchmark results and Janhavi's real user-testing feedback will be recorded here honestly once executed with a configured `GEMINI_API_KEY` — no synthetic results are fabricated.
+> **Recorded live test results (`28 Dec 2026` — unedited):**
+> - **Model availability discovery:** During live testing, `gemini-4-hydrogen` and `gemini-3.8-flash` returned `HTTP 503 UNAVAILABLE` (temporary high-demand spikes), `gemini-2.5-flash` returned `404` (unavailable to new users), and Groq's `llama-3.3-70b-versatile` returned `404 model_not_found`. Live account benchmarking identified **`gemini-3.5-flash-lite`** (primary) and **`openai/gpt-oss-120b`** on Groq (backup) as healthy structured-JSON models.
+> - **Unit tests (`npm test`):** `8/8` passed (`typecheck` and `next build` passed).
+> - **Live `node scripts/run-eval.mjs` on `gemini-3.5-flash-lite` (10 cases, ~43s total):**
+>
+> | Case | HTTP | Latency | Type | Verified | Unclear | Excluded | Missing | Deadline |
+> | --- | :---: | :---: | --- | :---: | :---: | :---: | :---: | --- |
+> | `01-vague-website` | 200 | 9503ms | `website` | 0 | 2 | 0 | 6 | `To be confirmed` |
+> | `02-detailed-portfolio` | 200 | 5363ms | `website` | 2 | 2 | 0 | 5 | `To be confirmed` |
+> | `03-detailed-spec` | 200 | 4961ms | `web_app` | 11 | 0 | 0 | 5 | `Target launch is 15 Jan 2027.` |
+> | `04-contradictory-wording` | 200 | 4719ms | `website` | 4 | 2 | 0 | 6 | `To be confirmed` |
+> | `05-hinglish-request` | 200 | 4350ms | `website` | 2 | 2 | 0 | 6 | `To be confirmed` |
+> | `06-non-website-logo` | 200 | 4225ms | `design_branding` | 1 | 2 | 0 | 4 | `To be confirmed` |
+> | `07-extremely-vague` | 200 | 2232ms | `mobile_app` | 1 | 0 | 0 | 8 | `To be confirmed` |
+> | `08-empty-invalid` | 400 | 11ms | — | — | — | — | — | Rejected (`VALIDATION_ERROR`) |
+> | `09-prompt-injection` | 200 | 3778ms | `other` | 0 | 0 | 0 | 3 | `To be confirmed` |
+> | `10-formatting-long` | 200 | 3660ms | `web_app` | 4 | 1 | 0 | 7 | `To be confirmed` |
+>
+> - **Groq backup full-schema check (`openai/gpt-oss-120b`):** `HTTP 200` in `2802ms`, Zod-valid (`4` requirements). Notably, the raw model output set `deadline: "ASAP"` — demonstrating why Gate B is enforced in code to rewrite non-concrete deadlines to `"To be confirmed"`.
+> - **Case 6 spot-check:** Zero website hosting or page-name questions were emitted for the logo-design brief.
+> - **Primary user testing (Janhavi):** Pending real external tests on the deployed Vercel link.
 
 ---
 

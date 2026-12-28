@@ -254,6 +254,9 @@ export function verifyAndSanitizeAnalysis(
       (check.topic.includes("deadline") && (t.includes("deadline") || t.includes("date") || t.includes("timeline"))) ||
       (check.topic.includes("Page names") && (t.includes("page") || t.includes("screen"))) ||
       (check.topic.includes("style") && (t.includes("style") || t.includes("design") || t.includes("brand"))) ||
+      (check.topic.includes("file formats") && (t.includes("format") || t.includes("file"))) ||
+      (check.topic.includes("platform") && (t.includes("platform") || t.includes("ios") || t.includes("android"))) ||
+      (check.topic.includes("aspect ratio") && (t.includes("duration") || t.includes("length") || t.includes("ratio") || t.includes("format"))) ||
       (check.topic.includes("Acceptance") && (t.includes("done") || t.includes("acceptance") || t.includes("revision")))
     );
     if (!alreadyCovered && !check.keywords.test(originalRequest)) {

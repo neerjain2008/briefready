@@ -341,7 +341,7 @@ export async function analyzeWithProviders(requestText: string): Promise<Provide
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const geminiModel = process.env.GEMINI_MODEL?.trim();
   const groqKey = process.env.GROQ_API_KEY?.trim();
-  const groqModel = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
+  const groqModel = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
 
   if (!geminiKey || !geminiModel) {
     if (groqKey) {
