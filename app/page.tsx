@@ -5,16 +5,16 @@ export default function HomePage() {
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       {/* Swiss Editorial Masthead */}
       <header className="border-b border-ink bg-paper">
-        <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-baseline justify-between gap-3 px-4 py-5 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="text-[28px] font-bold leading-none tracking-[-0.03em] text-ink sm:text-[32px]">
+        <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-baseline justify-between gap-2 px-3 py-3.5 sm:gap-3 sm:px-6 sm:py-5 lg:px-8">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:gap-x-4">
+            <h1 className="text-[26px] font-bold leading-none tracking-[-0.03em] text-ink sm:text-[32px]">
               BriefReady<span className="text-vermilion">.</span>
             </h1>
-            <p className="font-serif text-[16px] italic text-charcoal">
+            <p className="font-serif text-[15px] italic text-charcoal sm:text-[16px]">
               Clarity before code.
             </p>
           </div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
+          <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted sm:text-[11px]">
             Hack the Future 2027 · Round 2 MVP · Team ByteSizedBrain
           </p>
         </div>

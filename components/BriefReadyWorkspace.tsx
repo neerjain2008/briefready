@@ -110,6 +110,7 @@ export function BriefReadyWorkspace() {
   const [editableQuestions, setEditableQuestions] = useState<string[]>([]);
   const [newChecklistText, setNewChecklistText] = useState("");
   const [newQuestionText, setNewQuestionText] = useState("");
+  const [briefFilter, setBriefFilter] = useState<"all" | "tbc">("all");
   const [hasEdits, setHasEdits] = useState(false);
 
   // Pending overwrite confirmation if user edited outputs before re-analysing.
@@ -182,6 +183,7 @@ export function BriefReadyWorkspace() {
       setEditableBrief({ ...analysis.brief });
       setEditableChecklist(analysis.checklist.map((item) => ({ ...item })));
       setEditableQuestions([...analysis.clientQuestions]);
+      setBriefFilter("all");
       setHasEdits(false);
 
       window.setTimeout(() => {
@@ -310,11 +312,11 @@ export function BriefReadyWorkspace() {
   const overLimit = charCount > MAX_REQUEST_CHARS;
 
   return (
-    <div className="mx-auto grid w-full max-w-[1360px] grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
+    <div className="mx-auto grid w-full max-w-[1360px] grid-cols-1 gap-6 px-3 py-5 sm:gap-8 sm:px-6 sm:py-8 lg:grid-cols-12 lg:gap-10 lg:px-8">
       {/* LEFT COLUMN — Original Request */}
       <section aria-labelledby="input-heading" className="lg:col-span-5">
         <div className="lg:sticky lg:top-6">
-          <div className="flex items-baseline justify-between border-b border-ink pb-2.5">
+          <div className="flex items-baseline justify-between border-b border-ink pb-2">
             <h2
               id="input-heading"
               className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-ink"
@@ -330,7 +332,13 @@ export function BriefReadyWorkspace() {
             </span>
           </div>
 
-          <form onSubmit={handleFormSubmit} className="mt-4 space-y-4" noValidate>
+          <p className="mt-2.5 text-[13px] leading-snug text-charcoal">
+            <strong className="font-semibold text-ink">1.</strong> Paste a client message or tap a sample ·{" "}
+            <strong className="font-semibold text-ink">2.</strong> Review what&rsquo;s verified vs. missing ·{" "}
+            <strong className="font-semibold text-ink">3.</strong> Edit &amp; copy.
+          </p>
+
+          <form onSubmit={handleFormSubmit} className="mt-3 space-y-3.5 sm:mt-4 sm:space-y-4" noValidate>
             <div>
               <label htmlFor="client-request-input" className="sr-only">
                 Paste a client project request
@@ -344,9 +352,9 @@ export function BriefReadyWorkspace() {
                   setRequestText(e.target.value);
                   if (validationError) setValidationError(null);
                 }}
-                rows={7}
+                rows={5}
                 placeholder='Paste a client message, email, or chat thread — e.g. "Build me a modern portfolio website ASAP."'
-                className="w-full resize-y border border-ink bg-surface p-4 font-serif text-[16px] leading-relaxed text-ink placeholder:text-muted/70 focus:border-vermilion focus:outline-none"
+                className="min-h-[124px] w-full resize-y border border-ink bg-surface p-3 font-serif text-[16px] leading-relaxed text-ink placeholder:text-muted/70 focus:border-vermilion focus:outline-none sm:min-h-[168px] sm:p-4"
                 aria-invalid={Boolean(validationError || overLimit)}
                 aria-describedby={validationError ? "input-error" : "privacy-note"}
                 disabled={loading}
@@ -542,7 +550,7 @@ export function BriefReadyWorkspace() {
 
         {/* Empty state */}
         {!loading && !apiError && !result ? (
-          <div className="mt-6 border border-rule bg-surface p-6 sm:p-8">
+          <div className="mt-4 border border-rule bg-surface p-4 sm:mt-6 sm:p-8">
             <p className="font-serif text-[26px] italic leading-snug text-ink">
               &ldquo;Never present an assumption as a confirmed requirement.&rdquo;
             </p>
@@ -582,7 +590,7 @@ export function BriefReadyWorkspace() {
 
         {/* Verified Results Workspace */}
         {!loading && result && editableBrief ? (
-          <div className="mt-6 space-y-8">
+          <div className="mt-4 space-y-6 sm:mt-6 sm:space-y-8">
             {/* Verification summary strip */}
             <div className="grid grid-cols-2 gap-px border border-ink bg-rule sm:grid-cols-4">
               <div className="bg-surface p-3">
@@ -620,35 +628,61 @@ export function BriefReadyWorkspace() {
             </div>
 
             {/* Copy Action Bar */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-rule pb-4">
-              <CopyButton
-                label="Copy Brief"
-                getText={() => formatBriefText(editableBrief)}
-              />
-              <CopyButton
-                label="Copy Checklist"
-                getText={() => formatChecklistText(editableChecklist)}
-              />
-              <CopyButton
-                label="Copy Questions"
-                getText={() => formatQuestionsText(editableQuestions)}
-              />
-              <CopyButton
-                label="Copy All"
-                variant="primary"
-                getText={() =>
-                  formatAllText(
-                    result.originalRequest,
-                    editableBrief,
-                    editableChecklist,
-                    editableQuestions
-                  )
-                }
-              />
+            <div className="space-y-3 border-b border-rule pb-3.5 sm:pb-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <CopyButton
+                  label="Copy Brief"
+                  getText={() => formatBriefText(editableBrief)}
+                />
+                <CopyButton
+                  label="Copy Checklist"
+                  getText={() => formatChecklistText(editableChecklist)}
+                />
+                <CopyButton
+                  label="Copy Questions"
+                  getText={() => formatQuestionsText(editableQuestions)}
+                />
+                <CopyButton
+                  label="Copy All"
+                  variant="primary"
+                  getText={() =>
+                    formatAllText(
+                      result.originalRequest,
+                      editableBrief,
+                      editableChecklist,
+                      editableQuestions
+                    )
+                  }
+                />
+              </div>
+              <nav
+                aria-label="Jump to analysis section"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted"
+              >
+                <span className="uppercase tracking-wider">Jump:</span>
+                <a href="#sec-confirmed" className="underline decoration-rule underline-offset-2 hover:text-ink">
+                  Confirmed
+                </a>
+                <a href="#sec-unclear" className="underline decoration-rule underline-offset-2 hover:text-vermilion">
+                  Unclear
+                </a>
+                <a href="#sec-missing" className="underline decoration-rule underline-offset-2 hover:text-ink">
+                  Missing
+                </a>
+                <a href="#sec-brief" className="underline decoration-rule underline-offset-2 hover:text-ink">
+                  Brief
+                </a>
+                <a href="#sec-checklist" className="underline decoration-rule underline-offset-2 hover:text-ink">
+                  Checklist
+                </a>
+                <a href="#sec-questions" className="underline decoration-rule underline-offset-2 hover:text-ink">
+                  Questions
+                </a>
+              </nav>
             </div>
 
             {/* 1. Confirmed Requirements */}
-            <div>
+            <div id="sec-confirmed" className="scroll-mt-4">
               <div className="flex items-baseline justify-between border-b border-ink pb-2">
                 <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
                   ● Confirmed Requirements ({result.confirmed.length})
@@ -669,7 +703,7 @@ export function BriefReadyWorkspace() {
             </div>
 
             {/* 2. Unclear Requirements */}
-            <div>
+            <div id="sec-unclear" className="scroll-mt-4">
               <div className="flex items-baseline justify-between border-b border-vermilion pb-2">
                 <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-vermilion">
                   ▲ Unclear Requirements ({result.unclear.length})
@@ -708,7 +742,7 @@ export function BriefReadyWorkspace() {
             ) : null}
 
             {/* 4. Missing Decisions */}
-            <div>
+            <div id="sec-missing" className="scroll-mt-4">
               <div className="flex items-baseline justify-between border-b border-ink pb-2">
                 <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
                   ○ Missing Decisions ({result.missingDecisions.length})
@@ -734,17 +768,42 @@ export function BriefReadyWorkspace() {
             </div>
 
             {/* 5. Editable Project Brief */}
-            <div className="border border-ink bg-surface p-4 sm:p-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2.5">
+            <div id="sec-brief" className="scroll-mt-4 border border-ink bg-surface p-3.5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink pb-2.5">
                 <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
                   Editable Project Brief
                 </h3>
-                <span className="font-mono text-[11px] text-muted">
-                  Unresolved fields stay &ldquo;To be confirmed&rdquo;
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBriefFilter("all")}
+                    aria-pressed={briefFilter === "all"}
+                    className={`border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase cursor-pointer ${
+                      briefFilter === "all"
+                        ? "border-ink bg-ink text-paper"
+                        : "border-rule bg-surface text-muted hover:border-ink hover:text-ink"
+                    }`}
+                  >
+                    All (9)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBriefFilter("tbc")}
+                    aria-pressed={briefFilter === "tbc"}
+                    className={`border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase cursor-pointer ${
+                      briefFilter === "tbc"
+                        ? "border-vermilion bg-vermilion text-white"
+                        : "border-rule bg-surface text-muted hover:border-vermilion hover:text-vermilion"
+                    }`}
+                  >
+                    Unconfirmed Only
+                  </button>
+                </div>
               </div>
-              <div className="mt-4 space-y-4">
-                {BRIEF_FIELDS.map(({ key, label, multiline }) => {
+              <div className="mt-3.5 space-y-3.5 sm:mt-4 sm:space-y-4">
+                {BRIEF_FIELDS.filter(({ key }) =>
+                  briefFilter === "all" ? true : isTbc(editableBrief[key])
+                ).map(({ key, label, multiline }) => {
                   const val = editableBrief[key];
                   const tbc = isTbc(val);
                   const inputId = `brief-field-${key}`;
@@ -769,7 +828,7 @@ export function BriefReadyWorkspace() {
                           rows={2}
                           value={val}
                           onChange={(e) => updateBriefField(key, e.target.value)}
-                          className={`mt-1 w-full resize-y border px-3 py-2 text-[14px] leading-relaxed focus:outline-none ${
+                          className={`mt-1 w-full resize-y border px-2.5 py-2 text-[16px] leading-relaxed focus:outline-none sm:px-3 sm:text-[14px] ${
                             tbc
                               ? "border-vermilion-border bg-vermilion-soft/50 text-vermilion font-medium"
                               : "border-rule bg-white text-ink"
@@ -781,7 +840,7 @@ export function BriefReadyWorkspace() {
                           type="text"
                           value={val}
                           onChange={(e) => updateBriefField(key, e.target.value)}
-                          className={`mt-1 w-full border px-3 py-2 text-[14px] focus:outline-none ${
+                          className={`mt-1 w-full border px-2.5 py-2 text-[16px] focus:outline-none sm:px-3 sm:text-[14px] ${
                             tbc
                               ? "border-vermilion-border bg-vermilion-soft/50 text-vermilion font-medium"
                               : "border-rule bg-white text-ink"
@@ -791,11 +850,17 @@ export function BriefReadyWorkspace() {
                     </div>
                   );
                 })}
+                {briefFilter === "tbc" &&
+                BRIEF_FIELDS.every(({ key }) => !isTbc(editableBrief[key])) ? (
+                  <p className="py-2 text-[13px] italic text-muted">
+                    No unconfirmed fields remaining — switch back to All (9) to view everything.
+                  </p>
+                ) : null}
               </div>
             </div>
 
             {/* 6. Editable Deliverables Checklist */}
-            <div className="border border-ink bg-surface p-4 sm:p-6">
+            <div id="sec-checklist" className="scroll-mt-4 border border-ink bg-surface p-3.5 sm:p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2.5">
                 <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
                   Deliverables Checklist ({editableChecklist.length})
@@ -804,23 +869,23 @@ export function BriefReadyWorkspace() {
                   Check, edit, toggle TBC, or add items
                 </span>
               </div>
-              <ul className="mt-3 divide-y divide-rule">
+              <ul className="mt-2.5 divide-y divide-rule sm:mt-3">
                 {editableChecklist.map((item) => (
-                  <li key={item.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
+                  <li key={item.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:py-3">
                     <div className="flex flex-1 items-start gap-2.5">
                       <input
                         type="checkbox"
                         checked={item.completed}
                         onChange={() => toggleChecklistCompleted(item.id)}
                         aria-label={`Mark "${item.text}" complete`}
-                        className="mt-1 h-4 w-4 shrink-0 accent-[#111110]"
+                        className="mt-1.5 h-4 w-4 shrink-0 accent-[#111110]"
                       />
-                      <input
-                        type="text"
+                      <textarea
+                        rows={1}
                         value={item.text}
                         onChange={(e) => updateChecklistText(item.id, e.target.value)}
                         aria-label="Edit deliverable item"
-                        className={`w-full border border-transparent bg-transparent px-1 py-0.5 text-[14px] hover:border-rule focus:border-ink focus:bg-white ${
+                        className={`w-full resize-y border border-transparent bg-transparent px-1.5 py-1 text-[16px] leading-snug hover:border-rule focus:border-ink focus:bg-white sm:text-[14px] ${
                           item.completed ? "text-muted line-through" : "text-ink"
                         }`}
                       />
@@ -829,7 +894,7 @@ export function BriefReadyWorkspace() {
                       <button
                         type="button"
                         onClick={() => toggleChecklistStatus(item.id)}
-                        className={`border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase cursor-pointer ${
+                        className={`border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase cursor-pointer sm:px-2 sm:py-0.5 ${
                           item.status === "confirmed"
                             ? "border-ink bg-ink text-paper"
                             : "border-vermilion bg-vermilion-soft text-vermilion"
@@ -842,7 +907,7 @@ export function BriefReadyWorkspace() {
                         type="button"
                         onClick={() => removeChecklistItem(item.id)}
                         aria-label={`Remove "${item.text}"`}
-                        className="px-1.5 py-0.5 font-mono text-xs text-muted hover:text-vermilion cursor-pointer"
+                        className="px-2 py-1 font-mono text-xs text-muted hover:text-vermilion cursor-pointer sm:px-1.5 sm:py-0.5"
                       >
                         ✕
                       </button>
@@ -863,7 +928,7 @@ export function BriefReadyWorkspace() {
                   }}
                   placeholder="Add a deliverable item…"
                   aria-label="Add new deliverable item"
-                  className="flex-1 border border-rule bg-white px-3 py-2 text-[14px] text-ink placeholder:text-muted/70"
+                  className="flex-1 border border-rule bg-white px-3 py-2 text-[16px] text-ink placeholder:text-muted/70 sm:text-[14px]"
                 />
                 <button
                   type="button"
@@ -876,7 +941,7 @@ export function BriefReadyWorkspace() {
             </div>
 
             {/* 7. Editable Client Questions */}
-            <div className="border border-ink bg-surface p-4 sm:p-6">
+            <div id="sec-questions" className="scroll-mt-4 border border-ink bg-surface p-3.5 sm:p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2.5">
                 <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
                   Client Clarification Questions ({editableQuestions.length})
@@ -885,24 +950,24 @@ export function BriefReadyWorkspace() {
                   Ready to send
                 </span>
               </div>
-              <ol className="mt-3 divide-y divide-rule">
+              <ol className="mt-2.5 divide-y divide-rule sm:mt-3">
                 {editableQuestions.map((q, idx) => (
-                  <li key={`q-${idx}`} className="flex items-start gap-2.5 py-2.5">
-                    <span className="mt-1.5 w-6 shrink-0 font-mono text-xs font-semibold text-vermilion">
+                  <li key={`q-${idx}`} className="flex items-start gap-2 py-2.5 sm:gap-2.5">
+                    <span className="mt-2 w-6 shrink-0 font-mono text-xs font-semibold text-vermilion">
                       {idx + 1}.
                     </span>
-                    <input
-                      type="text"
+                    <textarea
+                      rows={2}
                       value={q}
                       onChange={(e) => updateQuestion(idx, e.target.value)}
                       aria-label={`Edit question ${idx + 1}`}
-                      className="flex-1 border border-transparent bg-transparent px-1 py-1 text-[14px] text-ink hover:border-rule focus:border-ink focus:bg-white"
+                      className="flex-1 resize-y border border-transparent bg-transparent px-1.5 py-1 text-[16px] leading-snug text-ink hover:border-rule focus:border-ink focus:bg-white sm:text-[14px]"
                     />
                     <button
                       type="button"
                       onClick={() => removeQuestion(idx)}
                       aria-label={`Remove question ${idx + 1}`}
-                      className="mt-1 px-1.5 py-0.5 font-mono text-xs text-muted hover:text-vermilion cursor-pointer"
+                      className="mt-1 px-2 py-1 font-mono text-xs text-muted hover:text-vermilion cursor-pointer sm:px-1.5 sm:py-0.5"
                     >
                       ✕
                     </button>
@@ -922,7 +987,7 @@ export function BriefReadyWorkspace() {
                   }}
                   placeholder="Add a clarification question…"
                   aria-label="Add new clarification question"
-                  className="flex-1 border border-rule bg-white px-3 py-2 text-[14px] text-ink placeholder:text-muted/70"
+                  className="flex-1 border border-rule bg-white px-3 py-2 text-[16px] text-ink placeholder:text-muted/70 sm:text-[14px]"
                 />
                 <button
                   type="button"
